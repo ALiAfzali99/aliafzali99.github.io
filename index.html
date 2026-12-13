@@ -56,13 +56,35 @@ header{border-radius:16px;margin-top:10px}
 .slab i{box-shadow:inset 0 0 0 1px #f5dc9399}
 #banner{height:260px;border-radius:18px;background-size:cover;background-position:center;border:1px solid #d9b25a77;margin-top:14px}
 dialog{background:#14110acc}
+body{font-size:18px}
+header,main,footer{max-width:1360px}
+.hero{min-height:600px}
+#stage{height:500px}
+#block{scale:1.3}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:26px}
+.info{display:block;font-size:.92rem;margin-top:8px}
+.note{border:1px solid #d9b25a66;border-radius:16px;background:var(--card);padding:16px 20px;margin-bottom:24px}
+@media(max-width:720px){.hero{min-height:0}#stage{height:360px}#block{scale:1}}
+#saw{position:absolute;left:0;top:50%;width:190px;height:190px;margin-top:-95px;border-radius:50%;background:radial-gradient(circle,#222 0 9%,#d9b25a 10% 16%,#0000 17%),radial-gradient(circle,#c9ced3 0 62%,#0000 63%),repeating-conic-gradient(#f5dc93 0 5deg,#0000 5deg 12deg);-webkit-mask:radial-gradient(circle,#000 70%,#0000 71%);mask:radial-gradient(circle,#000 70%,#0000 71%);opacity:0;pointer-events:none;z-index:3}
+#saw.go{animation:saw 1.8s linear}
+@keyframes saw{0%{opacity:0;transform:translateX(-200px) rotate(0)}12%,88%{opacity:1}100%{opacity:0;transform:translateX(640px) rotate(1800deg)}}
+#house{display:block;width:100%;max-width:900px;margin:16px auto;border-radius:22px;border:1px solid #d9b25a66;background:linear-gradient(#0c1426,#3a2b12);transform:perspective(1200px) rotateX(4deg);box-shadow:0 30px 60px #000c}
+select{font:inherit;background:#17130a;color:var(--ink);border:1px solid var(--brass);border-radius:12px;padding:6px 12px}
+@media(prefers-reduced-motion:reduce){#saw.go{animation:none}}
+#big{touch-action:none;cursor:zoom-in}
+input{font:inherit;width:130px;background:#17130a;color:var(--ink);border:1px solid var(--brass);border-radius:12px;padding:4px 12px}
+#room{display:block;width:100%;max-width:900px;margin:16px auto;border-radius:22px;border:1px solid #d9b25a66;background:#211b10;box-shadow:0 30px 60px #000c}
+#fab{position:fixed;left:16px;bottom:0;margin-bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9;box-shadow:0 8px 24px #000c}
+footer{padding-bottom:80px}
 </style>
 </head>
 <body>
-<header><a class="logo" href="#home">تهران گرانیت</a><a class="btn tel">استعلام قیمت</a></header>
+<header><a class="logo" href="#home">تهران گرانیت</a><a class="btn tel">استعلام قیمت</a><a class="btn ghost wa" target="_blank" rel="noopener">واتساپ</a></header>
 <main id="app"></main>
 <footer>کارخانه سنگبری تهران گرانیت. تلفن استعلام: <bdi class="num"></bdi><br>آدرس کارخانه: حسن‌آباد<br>تصاویر سنگ‌ها طرح نمایشی هستند؛ رنگ و رگه‌ی واقعی را پیش از خرید ببینید.</footer>
-<dialog id="dlg"><div id="big"></div><h3 id="dn"></h3><p id="dp"></p><div class="row"><a class="btn tel">تماس برای استعلام</a><button class="btn ghost" onclick="dlg.close()">بستن</button></div></dialog>
+<dialog id="dlg"><div id="big"></div><h3 id="dn"></h3><p id="dp"></p><small>برای ذره‌بین، انگشت یا موس را روی سنگ بکشید.</small><div class="row"><input id="m2" type="number" min="1" inputmode="numeric" placeholder="متر مربع" aria-label="متراژ"><button class="btn" id="add">افزودن به فهرست استعلام</button></div><div class="row"><a class="btn tel">تماس برای استعلام</a><a class="btn ghost" id="wa" target="_blank" rel="noopener">استعلام در واتساپ</a><button class="btn ghost" onclick="dlg.close()">بستن</button></div></dialog>
+<button class="btn" id="fab"></button>
+<dialog id="cart"><h3>فهرست استعلام</h3><div id="items"></div><div class="row"><a class="btn" id="send" target="_blank" rel="noopener">ارسال در واتساپ</a><button class="btn ghost" onclick="cart.close()">بستن</button></div></dialog>
 <script>
 const PHONE="09101486253";
 // هر سنگ: [نام, رنگ زمینه, رنگ رگه/دانه, قیمت (خالی = استعلام), مسیر عکس واقعی]
@@ -92,6 +114,34 @@ const PHOTOS={marble:"Vignun Marmor.jpg",travertine:"Verlegte quadratische Natur
 const enc=f=>encodeURIComponent(f.replace(/ /g,"_")).replace(/'/g,"%27").replace(/\(/g,"%28").replace(/\)/g,"%29");
 const cover=k=>(PHOTOS[k]?`url('https://commons.wikimedia.org/wiki/Special:FilePath/${enc(PHOTOS[k])}?width=800'),`:"")+img(k,0);
 function tilt(el){el.onpointermove=e=>{if(e.pointerType!="mouse")return;const q=el.getBoundingClientRect();el.style.transform=`perspective(600px) rotateY(${((e.clientX-q.left)/q.width-.5)*18}deg) rotateX(${(.5-(e.clientY-q.top)/q.height)*18}deg) scale(1.03)`};el.onpointerleave=()=>el.style.transform=""}
+const CONS={marble:"معایب: با اسید (سرکه، آبلیمو، جوهرنمک) لک و کدر می‌شود، کف صیقلی هنگام خیسی لیز است و خط می‌افتد. برای نمای بیرونی مناسب‌ترین انتخاب نیست، چون آفتاب و باران براقی آن را کم می‌کند.",travertine:"معایب: متخلخل است و آب و آلودگی جذب می‌کند؛ حفره‌ها باید پر شوند و در سرما ممکن است آسیب ببیند. اسید به آن صدمه می‌زند. در نما نصب با اسکوپ و آب‌بندی توصیه می‌شود.",granite:"معایب: سنگین است و برش و ساب آن سخت‌تر و گران‌تر است. گرد برش گرانیت سیلیس دارد و برای ریه‌ی کارگر خطرناک است؛ برش باید با آب و ماسک مناسب انجام شود.",crystal:"معایب: سطح روشنش لکه را نشان می‌دهد، ضربه می‌تواند لب‌پرش کند و با اسید کدر می‌شود. برای جاهای پرتردد به مراقبت نیاز دارد.",onyx:"معایب: گران، نرم و شکننده است، خط و لک برمی‌دارد و برای کف یا نمای بیرونی مناسب نیست."};
+const INFO={
+"دهبید":"کرم تا نسکافه‌ای و متراکم؛ مناسب کف و پله. عیب: کیفیت معادن مختلف فرق دارد و خط روی سطح براق دیده می‌شود.",
+"صلصالی":"کرم گرم با رگه‌های ظریف؛ برای کف و دیوار داخلی. عیب: اسید و مواد شوینده‌ی قوی آن را کدر می‌کند.",
+"لاشتر":"تیره با رگه‌های روشن؛ برای پله و ترکیب با سنگ روشن. عیب: غبار و خط روی آن زود دیده می‌شود.",
+"هرسین":"روشن و کرم‌رنگ؛ فضا را بزرگ‌تر نشان می‌دهد. عیب: لک چای و قهوه روی آن مشخص است.",
+"جوشقان":"صورتی تا گلبهی؛ برای دیوار و کف داخلی. عیب: رنگ خاصش با هر دکوری هماهنگ نمی‌شود.",
+"مشکی نجف‌آباد":"مشکی و شیک؛ برای قرنیز، پله و حاشیه. عیب: در آفتاب ممکن است کم‌رنگ شود و رد آب رویش می‌ماند.",
+"عباس‌آباد":"تراورتن روشن و پرطرفدار برای نما. عیب: حفره دارد و سُرت‌ها از نظر کیفیت متفاوت‌اند.",
+"حاجی‌آباد":"کرم با موج‌های مشخص؛ مناسب نما و لابی. عیب: یکسان نبودن رگه‌ها بین پارت‌ها.",
+"دره‌بخاری":"سفید تا کرم روشن؛ نمای روشن و مدرن. عیب: دوده و آلودگی شهر را نشان می‌دهد.",
+"آتشکوه":"کرم و عسلی با لایه‌های واضح. عیب: باید با دقت سورت شود تا نما یکدست باشد.",
+"سیلور":"طوسی نقره‌ای برای نمای مدرن. عیب: رنگ پارت‌ها متفاوت است؛ همه‌ی متراژ را یک‌جا بخرید.",
+"شکلاتی کاشان":"قهوه‌ای گرم؛ برای نمای ترکیبی. عیب: شوره و لک سفید ملات رویش پیداست.",
+"سفید نطنز":"سفید با دانه‌ی تیره؛ مقاوم برای محوطه و پله. عیب: ممکن است در رطوبت زردی یا لک بگیرد.",
+"مشکی نطنز":"تیره و سخت؛ برای محوطه و ازاره. عیب: ظاهر ساده دارد و در آفتاب داغ می‌شود.",
+"مروارید مشهد":"دانه‌درشت و خوش‌نقش؛ برای پله و کف. عیب: یکدست کردن نقش آن سخت است.",
+"قرمز یزد":"قرمز و پررنگ؛ برای المان و حاشیه. عیب: در سطح زیاد سنگین دیده می‌شود.",
+"گل‌پنبه‌ای":"زمینه‌ی روشن با لکه‌های تیره؛ برای محوطه. عیب: آب‌بندی نشود لک می‌گیرد.",
+"خرمدره":"گل‌بهی و مقاوم؛ برای پیاده‌رو و پله. عیب: سطح صیقلی آن هنگام خیسی لیز است.",
+"لایبید":"کریستال سفید و درخشان برای لابی. عیب: لب‌پر شدن و لک‌پذیری.",
+"ازنا":"سفید مایل به طوسی؛ برای کف داخلی. عیب: خط و کدری در رفت‌وآمد زیاد.",
+"الیگودرز":"چینی طوسی و سفید؛ برای کف و دیوار. عیب: نیاز به ساب دوره‌ای.",
+"نیریز":"سفید شیری و گرم؛ برای فضای کلاسیک. عیب: مواد اسیدی آن را می‌خورد.",
+"مرمر سبز":"نیمه‌شفاف؛ با نور پشت بسیار جلوه دارد. عیب: گران و شکننده.",
+"مرمر عسلی":"گرم و نورگذر؛ برای کانتر دکوری و دیوار. عیب: اسید و ضربه به آن آسیب می‌زند.",
+"مرمر سفید":"لطیف و روشن؛ برای دیوار شاخص. عیب: لک و زردی در رطوبت.",
+"مرمر صورتی":"خاص و تزئینی. عیب: تأمین هم‌رنگ آن دشوار است."};
 const price=s=>s[3]?s[3]:"قیمت: تماس بگیرید";
 
 let rx=-18,ry=-34,cut=false,cur="marble",auto=true;
@@ -106,15 +156,32 @@ function build(){
 }
 function place(){const b=document.getElementById("block");if(!b)return;b.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`;[...b.children].forEach((s,n)=>s.style.transform=`translateZ(${(n-2)*(cut?62:30)}px)`)}
 
+const WA=t=>"https://wa.me/98"+PHONE.slice(1)+"?text="+encodeURIComponent(t);
+const raw=v=>{const[k,i]=v.split(":"),s=CATS[k].s[i];return s[4]||tex(CATS[k].k,s[1],s[2],+i+1)};
+function houseHTML(){
+ const opts=sel=>Object.entries(CATS).map(([k,c])=>`<optgroup label="${c.n}">${c.s.map((s,i)=>`<option value="${k}:${i}"${sel==k+":"+i?" selected":""}>${s[0]}</option>`).join("")}</optgroup>`).join("");
+ const pat=id=>`<pattern id="${id}" patternUnits="userSpaceOnUse" width="100" height="60"><image width="100" height="60" preserveAspectRatio="none"/><path d="M0 0H100M0 0V60" stroke="#0007" fill="none"/></pattern>`;
+ const win=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffd97a" fill-opacity=".75" stroke="#2a2112" stroke-width="6"/><path d="M${x+w/2} ${y}v${h}" stroke="#2a2112" stroke-width="4"/>`;
+ return`<h2>سنگ را روی نما ببینید</h2><div class="row"><label>نما <select id="sw">${opts("travertine:0")}</select></label><label>ازاره و پایین ساختمان <select id="sb">${opts("granite:1")}</select></label></div>
+ <svg id="house" viewBox="0 0 600 390" role="img" aria-label="نمای ساختمان با سنگ انتخابی"><defs>${pat("pw")}${pat("pb")}</defs>
+ <path d="M130 60H430V340H130Z" fill="url(#pw)"/><path d="M430 60L500 90V340H430Z" fill="url(#pw)"/><path d="M430 60L500 90V340H430Z" fill="#0007"/>
+ <path d="M118 46H432L512 80V94L430 62H118Z" fill="#d9b25a"/><path d="M130 285H430V340H130ZM430 285L500 290V340H430Z" fill="url(#pb)"/>
+ ${win(160,90,90,70)}${win(310,90,90,70)}${win(160,190,90,70)}${win(310,190,90,70)}<rect x="257" y="270" width="46" height="70" fill="#2a2112" stroke="#d9b25a" stroke-width="3"/><path d="M40 341H570" stroke="#d9b25a" stroke-width="4"/></svg>`;
+}
+function house(){[["sw","pw"],["sb","pb"],["sf","pf"],["ss","ps"],["sc","pc"]].forEach(([s,p])=>{const el=document.getElementById(s),set=()=>document.querySelector("#"+p+" image").setAttribute("href",raw(el.value));el.onchange=set;set()})}
 function home(){
+ cut=false;
  app.innerHTML=`<section class="hero"><div><h1>از دل کوه تا نمای خانه‌ی شما</h1><p>برش و فرآوری سنگ ساختمانی و سنگ نما در کارخانه‌ی تهران گرانیت.</p>
  <div class="row"><button class="btn" id="cut">برش بلوک</button><button class="btn ghost" id="see">دیدن سنگ‌ها</button></div>
  <div class="row">${Object.entries(CATS).map(([k,c])=>`<button class="btn ghost" data-t="${k}" aria-pressed="${k==cur}">${c.n.split(" ")[0]}</button>`).join("")}</div></div>
- <div id="stage" aria-label="بلوک سنگ سه‌بعدی؛ برای چرخاندن بکشید"><div id="block"></div></div></section>
+ <div id="stage" aria-label="بلوک سنگ سه‌بعدی؛ برای چرخاندن بکشید"><div id="block"></div><div id="saw"></div></div></section>
+ ${houseHTML()}${roomHTML()}${advHTML()}
  <h2 id="list">سنگ‌های ما</h2><div class="grid">${Object.entries(CATS).map(([k,c])=>`<a class="card" href="#${k}"><div class="ph" style="background-image:${cover(k)}"></div><div><b>${c.n}</b><small>${c.d}</small></div></a>`).join("")}</div>`;
- build();
- app.querySelectorAll(".card").forEach(tilt);
- document.getElementById("cut").onclick=e=>{cut=!cut;e.target.textContent=cut?"بستن بلوک":"برش بلوک";place()};
+ build();house();adv(); app.querySelectorAll(".card").forEach(tilt);
+ document.getElementById("cut").onclick=e=>{const b=e.target,saw=document.getElementById("saw");
+  if(cut){cut=false;b.textContent="برش بلوک";place();return}
+  auto=false;rx=-18;ry=-65;place();b.disabled=true;saw.classList.add("go");
+  setTimeout(()=>{saw.classList.remove("go");cut=true;b.disabled=false;b.textContent="بستن بلوک";place()},1800)};
  document.getElementById("see").onclick=()=>document.getElementById("list").scrollIntoView({behavior:"smooth"});
  app.querySelectorAll("[data-t]").forEach(el=>el.onclick=()=>{cur=el.dataset.t;app.querySelectorAll("[data-t]").forEach(o=>o.setAttribute("aria-pressed",o==el));build()});
  const st=document.getElementById("stage");let px,py;
@@ -123,16 +190,48 @@ function home(){
 }
 function cat(k){
  const c=CATS[k];
- app.innerHTML=`<a class="btn ghost" href="#home">بازگشت</a><h2>${c.n}</h2><p>${c.d}</p>${PHOTOS[k]?`<div id="banner" style="background-image:${cover(k)}"></div><small>عکس نمونه از این نوع سنگ، نه محصول کارخانه.</small>`:""}<br><br><div class="grid">${c.s.map((s,i)=>`<button class="card" data-i="${i}"><div class="ph"></div><div><b>${s[0]}</b><small>${price(s)}</small></div></button>`).join("")}</div>`;
+ app.innerHTML=`<a class="btn ghost" href="#home">بازگشت</a><h2>${c.n}</h2><p>${c.d}</p>${PHOTOS[k]?`<div id="banner" style="background-image:${cover(k)}"></div><small>عکس نمونه از این نوع سنگ، نه محصول کارخانه.</small>`:""}<br><br><div class="note">${CONS[k]}</div><div class="grid">${c.s.map((s,i)=>`<button class="card" data-i="${i}"><div class="ph"></div><div><b>${s[0]}</b><small>${price(s)}</small><span class="info">${INFO[s[0]]}</span></div></button>`).join("")}</div>`;
  app.querySelectorAll(".card").forEach(el=>{const i=+el.dataset.i,s=c.s[i];el.firstChild.style.backgroundImage=img(k,i);
-  el.onclick=()=>{big.style.backgroundImage=img(k,i);dn.textContent=c.n+" "+s[0];dp.textContent=price(s);dlg.showModal()};
+  el.onclick=()=>openStone(k,i);
   tilt(el)});
 }
-function route(){const h=location.hash.slice(1);dlg.close();CATS[h]?cat(h):home();scrollTo(0,0)}
+let items=[],current="";
+try{items=JSON.parse(localStorage.getItem("tg-list"))||[]}catch(e){}
+function openStone(k,i){const c=CATS[k],s=c.s[i];current=c.n+" "+s[0];big.style.backgroundImage=img(k,i);big.onpointerleave();dn.textContent=current;dp.textContent=INFO[s[0]]+" "+price(s);wa.href=WA("سلام، قیمت "+current+" را می‌خواستم.");m2.value="";add.textContent="افزودن به فهرست استعلام";dlg.showModal()}
+big.onpointermove=e=>{const q=big.getBoundingClientRect(),p=v=>Math.max(0,Math.min(100,v*100))+"%";big.style.backgroundSize="320%";big.style.backgroundPosition=p((e.clientX-q.left)/q.width)+" "+p((e.clientY-q.top)/q.height)};
+big.onpointerleave=()=>{big.style.backgroundSize="";big.style.backgroundPosition=""};
+const line=x=>x.n+(x.m?" - "+x.m+" متر مربع":"");
+function draw(){fab.textContent="فهرست استعلام ("+items.length+")";
+ document.getElementById("items").replaceChildren(...items.map((x,j)=>{const d=document.createElement("div"),b=document.createElement("button");d.className="row";b.className="btn ghost";b.textContent="حذف";b.onclick=()=>{items.splice(j,1);draw()};d.append(line(x),b);return d}));
+ send.href=WA("سلام، قیمت این سنگ‌ها را می‌خواستم:\n"+items.map(line).join("\n"));send.hidden=!items.length;
+ try{localStorage.setItem("tg-list",JSON.stringify(items))}catch(e){}}
+add.onclick=()=>{items.push({n:current,m:m2.value});draw();add.textContent="اضافه شد"};
+fab.onclick=()=>cart.showModal();
+const pick=(id,label,sel)=>`<label>${label} <select id="${id}">${Object.entries(CATS).map(([k,c])=>`<optgroup label="${c.n}">${c.s.map((s,i)=>`<option value="${k}:${i}"${sel==k+":"+i?" selected":""}>${s[0]}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
+function roomHTML(){
+ const pat=id=>`<pattern id="${id}" patternUnits="userSpaceOnUse" width="120" height="70"><image width="120" height="70" preserveAspectRatio="none"/><path d="M0 0H120M0 0V70" stroke="#0006" fill="none"/></pattern>`;
+ return`<h2>نمای داخلی</h2><div class="row">${pick("sf","کف","marble:0")}${pick("ss","پله","granite:0")}${pick("sc","کانتر","onyx:1")}</div>
+ <svg id="room" viewBox="0 0 600 380" role="img" aria-label="نمای داخلی با سنگ انتخابی"><defs>${pat("pf")}${pat("ps")}${pat("pc")}</defs>
+ <path d="M0 0H600V230H0Z" fill="#3a3122"/><path d="M0 230H600V380H0Z" fill="url(#pf)"/><path d="M300 230L-100 380M300 230L150 380M300 230L450 380M300 230L700 380" stroke="#0005"/>
+ <path d="M40 40H190V150H40Z" fill="#9fc3d6" stroke="#d9b25a" stroke-width="5"/>
+ ${[0,1,2,3,4].map(n=>`<path d="M${420+n*34} ${292-n*34}h${180-n*34}v34h-${180-n*34}z" fill="url(#ps)" stroke="#0009"/>`).join("")}
+ <path d="M80 235H290V330H80Z" fill="#2a2112"/><path d="M65 215H305L315 240H55Z" fill="url(#pc)" stroke="#f5dc93"/></svg>`;
+}
+function advHTML(){const q=(id,l,o)=>`<label>${l} <select id="${id}">${o.map((t,i)=>`<option value="${i}">${t}</option>`).join("")}</select></label>`;
+ return`<h2>راهنمای انتخاب سنگ</h2><div class="note"><div class="row">${q("q1","کجا",["نمای بیرون","کف و پله","دکور داخلی"])}${q("q2","رنگ",["روشن","کرم و گرم","تیره"])}${q("q3","رفت‌وآمد",["کم","زیاد"])}</div><p id="am"></p><div class="row" id="ans"></div></div>`}
+function adv(){const run=()=>{
+ let cats=[["travertine","granite"],["granite","marble"],["marble","crystal","onyx"]][q1.value];
+ if(q3.value==1)cats=cats.filter(k=>k!="onyx"&&k!="crystal");
+ const all=cats.flatMap(k=>CATS[k].s.map((s,i)=>({k,i,s}))),tone=h=>{const l=[1,3,5].reduce((t,p)=>t+parseInt(h.substr(p,2),16),0)/3;return l>200?0:l>110?1:2};
+ let r=all.filter(x=>tone(x.s[1])==q2.value);am.textContent=r.length?"پیشنهاد ما:":"با این رنگ موردی نداریم؛ نزدیک‌ترین گزینه‌ها:";if(!r.length)r=all;
+ ans.replaceChildren(...r.slice(0,4).map(x=>{const b=document.createElement("button");b.className="btn ghost";b.textContent=CATS[x.k].n+" "+x.s[0];b.onclick=()=>openStone(x.k,x.i);return b}))};
+ q1.onchange=q2.onchange=q3.onchange=run;run()}
+function route(){cart.close();const h=location.hash.slice(1);dlg.close();CATS[h]?cat(h):home();scrollTo(0,0)}
 const app=document.getElementById("app");
 document.querySelectorAll(".tel").forEach(a=>a.href="tel:"+PHONE);
 document.querySelector(".num").textContent=PHONE;
-addEventListener("hashchange",route);route();
+document.querySelector(".wa").href=WA("سلام، برای قیمت سنگ پیام می‌دهم.");
+addEventListener("hashchange",route);route();draw();
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches)(function spin(){if(auto){ry+=.2;place()}requestAnimationFrame(spin)})();
 </script>
 </body>
